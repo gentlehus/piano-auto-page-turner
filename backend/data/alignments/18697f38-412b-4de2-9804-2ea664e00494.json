@@ -1,0 +1,119 @@
+{
+  "scoreId": "18697f38-412b-4de2-9804-2ea664e00494",
+  "pdfUrl": "/data/scores/18697f38-412b-4de2-9804-2ea664e00494/score.pdf",
+  "midiUrl": "/tmp/piano_phase1_test_transcribed.mid",
+  "staffs": [
+    {
+      "id": "staff_001",
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 43,
+        "width": 2582,
+        "height": 220
+      }
+    },
+    {
+      "id": "staff_002",
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 365,
+        "width": 2582,
+        "height": 175
+      }
+    },
+    {
+      "id": "staff_003",
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 642,
+        "width": 2582,
+        "height": 174
+      }
+    },
+    {
+      "id": "staff_004",
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 919,
+        "width": 2582,
+        "height": 174
+      }
+    },
+    {
+      "id": "staff_005",
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 1196,
+        "width": 2582,
+        "height": 214
+      }
+    }
+  ],
+  "alignments": [
+    {
+      "staff_id": "staff_001",
+      "midi_time": 0.0,
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 43,
+        "width": 2582,
+        "height": 220
+      }
+    },
+    {
+      "staff_id": "staff_002",
+      "midi_time": 2.0,
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 365,
+        "width": 2582,
+        "height": 175
+      }
+    },
+    {
+      "staff_id": "staff_003",
+      "midi_time": 4.0,
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 642,
+        "width": 2582,
+        "height": 174
+      }
+    },
+    {
+      "staff_id": "staff_004",
+      "midi_time": 6.0,
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 919,
+        "width": 2582,
+        "height": 174
+      }
+    },
+    {
+      "staff_id": "staff_005",
+      "midi_time": 8.0,
+      "page": 1,
+      "bbox": {
+        "x": 0,
+        "y": 1196,
+        "width": 2582,
+        "height": 214
+      }
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "createdAt": "",
+    "updatedAt": ""
+  }
+}

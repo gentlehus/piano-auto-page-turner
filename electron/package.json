@@ -1,0 +1,28 @@
+{
+  "name": "piano-auto-page-turner-electron",
+  "version": "0.1.0",
+  "description": "Electron shell for Piano Auto Page Turner",
+  "main": "main.js",
+  "scripts": {
+    "dev": "electron .",
+    "build": "electron-builder",
+    "build:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "electron": "^30.0.1"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.piano.page-turner",
+    "productName": "Piano Page Turner",
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Utility"
+    }
+  }
+}

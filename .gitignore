@@ -1,0 +1,63 @@
+# Piano Auto Page Turner
+
+# Build
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.uv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data
+data/cache/
+data/temp/
+data/midi/
+data/scores/
+
+# Audio
+*.wav
+*.mp3
+*.mp4
+video_cache/
+audio_cache/
+
+# Model
+models/
+*.pth
+*.pt
+
+# Logs
+*.log
+output/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Frontend
+frontend/dist/
+frontend/node_modules/
+frontend/.vite/
+frontend/.env.local
+frontend/.env.*.local
+
+# Backend
+backend/.venv/
+backend/.mypy_cache/
+backend/.ruff_cache/
+
+# Electron
+electron/dist/
+electron/node_modules/
+*.AppImage
+*.deb
