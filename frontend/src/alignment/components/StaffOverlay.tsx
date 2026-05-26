@@ -2,6 +2,11 @@ import React from 'react'
 import { Rect, Text } from 'react-konva'
 import { useAlignmentStore } from '../store/alignmentStore'
 
+// Detection DPI: backend renders PDF to image at 150 DPI for staff detection
+const DETECTION_DPI = 150
+// pdf.js base DPI for rendering
+const PDFJS_DPI = 72
+
 interface StaffOverlayProps {
   /** Current page number */
   page: number
@@ -12,9 +17,16 @@ interface StaffOverlayProps {
 }
 
 export const StaffOverlay: React.FC<StaffOverlayProps> = ({ page, renderedSize, onStaffClick }) => {
-  const { staffs, alignments, editor, playback, selectStaff } = useAlignmentStore()
+  const { staffs, alignments, editor, playback, selectStaff, pdfViewer } = useAlignmentStore()
 
   const pageStaffs = staffs.filter(s => s.page === page)
+
+  // ── DPI scale factor ─────────────────────────────────────────────────────────
+  // Backend detects at DETECTION_DPI (150), frontend renders at PDFJS_DPI (72) × zoom.
+  // Convert detection coords → render coords: multiply by (renderDPI / detectionDPI).
+  const zoom = pdfViewer.zoom > 0 ? pdfViewer.zoom : 1.0
+  const renderDpi = PDFJS_DPI * zoom
+  const scale = renderDpi / DETECTION_DPI
 
   // ── Active staff from playback time ─────────────────────────────────────
   const currentTime = playback.currentTime
@@ -53,10 +65,10 @@ export const StaffOverlay: React.FC<StaffOverlayProps> = ({ page, renderedSize, 
         return (
           <Rect
             key={staff.id}
-            x={bbox.x}
-            y={bbox.y}
-            width={bbox.width}
-            height={bbox.height}
+            x={bbox.x * scale}
+            y={bbox.y * scale}
+            width={bbox.width * scale}
+            height={bbox.height * scale}
             fill={fill}
             stroke={stroke}
             strokeWidth={isActive ? 2.5 : isSelected ? 2 : 1}
