@@ -65,6 +65,9 @@ interface AlignmentStore {
   getInterpolatedTime: (staffId: string) => number | null
   getAllInterpolatedTimes: () => Map<string, number>
 
+  // Auto-alignment
+  generateAutoAlignments: (midiDuration: number) => number
+
   // Playback
   playback: PlaybackState
   setPlaying: (playing: boolean) => void
@@ -152,7 +155,13 @@ const computeLinearInterpolation = (
     sumXY += p.index * p.time
     sumXX += p.index * p.index
   })
-  const k = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX)
+  const denominator = n * sumXX - sumX * sumX
+  // Guard: if all points have same index (denominator=0), fall back to direct alignment
+  if (Math.abs(denominator) < 1e-10) {
+    alignedMap.forEach((time, staffId) => result.set(staffId, time))
+    return result
+  }
+  const k = (n * sumXY - sumX * sumY) / denominator
   const b = (sumY - k * sumX) / n
 
   // Assign times for all staffs
@@ -160,7 +169,9 @@ const computeLinearInterpolation = (
     if (alignedMap.has(s.id)) {
       result.set(s.id, alignedMap.get(s.id)!)
     } else {
-      result.set(s.id, k * indexMap.get(s.id)! + b)
+      const time = k * indexMap.get(s.id)! + b
+      // Guard: if regression produces NaN/Infinity, fall back to 0
+      result.set(s.id, isFinite(time) ? time : 0)
     }
   })
 
@@ -231,6 +242,41 @@ export const useAlignmentStore = create<AlignmentStore>((set, get) => ({
     const { staffs, alignments } = get()
     if (staffs.length === 0) return new Map()
     return computeLinearInterpolation(staffs, alignments)
+  },
+
+  // Auto-alignment: distribute staffs evenly across MIDI duration
+  generateAutoAlignments: (midiDuration: number) => {
+    const { staffs, clearAlignments } = get()
+    if (staffs.length === 0 || midiDuration <= 0) return 0
+
+    // Sort staffs by page then y (top to bottom, left to right)
+    const sorted = [...staffs].sort((a, b) => {
+      if (a.page !== b.page) return a.page - b.page
+      if (Math.abs(a.bbox.y - b.bbox.y) > 5) return a.bbox.y - b.bbox.y
+      return a.bbox.x - b.bbox.x
+    })
+
+    const n = sorted.length
+    clearAlignments()
+
+    if (n === 1) {
+      get().addAlignment({ staffId: sorted[0].id, midiTime: 0, confidence: 1.0 })
+      return 1
+    }
+
+    // Evenly space: staff[i] → time = (i / (n-1)) * duration
+    // Leave last ~3% as buffer so playback doesn't cut off exactly at the end
+    const endBuffer = midiDuration * 0.03
+    const usableDuration = midiDuration - endBuffer
+
+    sorted.forEach((staff, i) => {
+      const midiTime = i === n - 1
+        ? midiDuration - 0.5  // last staff: place slightly before actual end
+        : (i / (n - 1)) * usableDuration
+      get().addAlignment({ staffId: staff.id, midiTime, confidence: 0.8 })
+    })
+
+    return n
   },
 
   // Playback

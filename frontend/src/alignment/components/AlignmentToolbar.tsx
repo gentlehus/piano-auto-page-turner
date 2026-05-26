@@ -1,9 +1,14 @@
 import React from 'react'
 import { useAlignmentStore } from '../store/alignmentStore'
 
-export const AlignmentToolbar: React.FC = () => {
-  const { editor, alignments, setAddingMode, clearAlignments } = useAlignmentStore()
+interface AlignmentToolbarProps {
+  onAutoAlign?: () => void
+}
+
+export const AlignmentToolbar: React.FC<AlignmentToolbarProps> = ({ onAutoAlign }) => {
+  const { editor, alignments, setAddingMode, clearAlignments, staffs } = useAlignmentStore()
   const isAdding = editor.isAddingMode
+  const canAutoAlign = staffs.length > 0
 
   return (
     <div style={{
@@ -30,6 +35,24 @@ export const AlignmentToolbar: React.FC = () => {
         }}
       >
         {isAdding ? '✓ Adding...' : '+ Add Alignment'}
+      </button>
+
+      {/* Auto align */}
+      <button
+        onClick={onAutoAlign}
+        disabled={!canAutoAlign}
+        title="Auto-distribute alignment points evenly across MIDI duration"
+        style={{
+          padding: '6px 14px',
+          background: 'transparent',
+          color: canAutoAlign ? '#a78bfa' : '#4b5563',
+          border: '1px solid #4b5563',
+          borderRadius: 6,
+          cursor: canAutoAlign ? 'pointer' : 'not-allowed',
+          fontSize: '0.8rem',
+        }}
+      >
+        ⚡ Auto Align
       </button>
 
       {/* Clear all */}

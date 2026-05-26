@@ -24,10 +24,13 @@ function App() {
   const [totalPages, setTotalPages] = useState(1);
   const [scoreImage, setScoreImage] = useState<string | null>(null);
   const [midiLoaded, setMidiLoaded] = useState(false);
+  const [midiDuration, setMidiDuration] = useState(0);
   const [activeTab, setActiveTab] = useState<'following' | 'alignment'>('alignment');
+  // Track first MIDI load (not subsequent audio changes)
+  const midiLoadedRef = useRef(false);
 
   // Alignment store
-  const { project, staffs, setProject, setStaffs, setCurrentPage: setStorePage } =
+  const { project, staffs, setProject, setStaffs, setCurrentPage: setStorePage, setCurrentTime, playback } =
     useAlignmentStore();
 
   // Derive WebSocket URL from current page origin so LAN access works
@@ -45,9 +48,25 @@ function App() {
 
       switch (data.type) {
         case 'position_update':
-          setCurrentPosition(data.payload);
-          if (data.payload.page !== undefined) {
-            setCurrentPage(data.payload.page);
+          const payload = data.payload;
+          setCurrentPosition(payload);
+          setCurrentTime(payload.time); // Sync to store for useAutoScroll
+          // Auto page turning based on alignment data
+          let page = payload.page;
+          if (page === undefined && project?.alignments?.length) {
+            // Find latest alignment with time <= current time
+            const as = project.alignments;
+            for (let i = as.length - 1; i >= 0; i--) {
+              const a = as[i];
+              if (a.midiTime <= payload.time) {
+                const staff = staffs.find(s => s.id === a.staffId);
+                if (staff) page = staff.page;
+                break;
+              }
+            }
+          }
+          if (page !== undefined && page !== currentPage) {
+            handlePageChange(page);
           }
           break;
         case 'audio_state':
@@ -69,7 +88,13 @@ function App() {
           break;
         case 'midi_loaded':
           setMidiLoaded(true);
+          setMidiDuration(data.payload.duration ?? 0);
           setTotalPages(data.payload.totalPages || 1);
+          // Update project with MIDI duration
+          if (data.payload.duration) {
+            useAlignmentStore.getState().updateProjectMetadata({ midiDuration: data.payload.duration });
+          }
+          midiLoadedRef.current = true;
           break;
         case 'error':
           console.error('Server error:', data.payload);
@@ -197,6 +222,30 @@ function App() {
     addAlignmentAtCurrent(staffId);
   }, [addAlignmentAtCurrent]);
 
+  // ── Auto Align ──────────────────────────────────────────────────────────
+  const generateAutoAlignments = useAlignmentStore(s => s.generateAutoAlignments);
+
+  const handleAutoAlign = useCallback(() => {
+    if (staffs.length === 0) return;
+    const count = generateAutoAlignments(midiDuration);
+    console.log(`[AutoAlign] Created ${count} alignment points (duration=${midiDuration.toFixed(1)}s)`);
+  }, [generateAutoAlignments, midiDuration, staffs.length]);
+
+  // Auto-align when both score is ready and MIDI is loaded for the first time
+  useEffect(() => {
+    if (
+      uploadState.stage === 'ready' &&
+      midiLoadedRef.current &&
+      midiDuration > 0 &&
+      staffs.length > 0
+    ) {
+      midiLoadedRef.current = false; // prevent re-trigger on MIDI re-loads
+      const count = generateAutoAlignments(midiDuration);
+      console.log(`[AutoAlign] Auto-aligned ${count} staffs across ${midiDuration.toFixed(1)}s`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadState.stage, midiLoaded, midiDuration]);
+
   // ── Render ──────────────────────────────────────────────────────────────
 
   return (
@@ -241,7 +290,7 @@ function App() {
           {activeTab === 'alignment' && (
             <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', overflow: 'hidden' }}>
               {/* Alignment toolbar */}
-              <AlignmentToolbar />
+              <AlignmentToolbar onAutoAlign={handleAutoAlign} />
 
               {/* Main alignment workspace */}
               {(uploadState.stage === 'ready' || project) ? (
@@ -268,7 +317,13 @@ function App() {
                       <div style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                         Playback
                       </div>
-                      <PlaybackControls />
+                      {playback?.audioPlaybackUrl ? (
+                        <PlaybackControls />
+                      ) : (
+                        <div style={{ color: '#475569', fontSize: 11, padding: '4px 0' }}>
+                          Upload audio to enable playback
+                        </div>
+                      )}
                     </div>
                     <div style={{ flex: 1, overflow: 'auto', padding: '10px 12px' }}>
                       <MappingPanel />
@@ -285,12 +340,7 @@ function App() {
                     {uploadState.stage === 'detecting' && `Detecting staffs…`}
                     {uploadState.error && <span style={styles.errorText}>{uploadState.error}</span>}
                   </div>
-                  {uploadState.stage === 'ready' && uploadState.totalStaffs > 0 && (
-                    <div style={styles.detectionResult}>
-                      Detected {uploadState.totalStaffs} staff regions
-                    </div>
-                  )}
-                </div>
+                  </div>
               )}
             </div>
           )}
